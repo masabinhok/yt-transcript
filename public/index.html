@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transcript · YouTube to clean text</title>
+<meta name="description" content="Paste a YouTube link and read the full transcript as clean, searchable text.">
+<meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%231b1a18'/><path d='M10 12h12M10 16.5h12M10 21h7' stroke='%23f6f4ef' stroke-width='2' stroke-linecap='round'/></svg>">
+<style>
+:root{
+  --bg:#f6f4ef; --surface:#fffefb; --ink:#1b1a18; --ink-2:#3a3833; --muted:#76726a; --faint:#a29d93;
+  --line:#e4e0d6; --line-2:#d6d1c5; --accent:#b4441c; --mark:#f6df8f; --mark-ink:#1b1a18;
+  --danger:#a3271b; --danger-bg:#fbeee9;
+  --serif:"Iowan Old Style","Charter","Source Serif Pro","Source Serif 4",Georgia,"Times New Roman",serif;
+  --sans:"Inter","SF Pro Text",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"JetBrains Mono","SF Mono",ui-monospace,Menlo,Consolas,monospace;
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#141413; --surface:#1b1b19; --ink:#ecebe6; --ink-2:#cfcdc6; --muted:#97938a; --faint:#6a675f;
+  --line:#2a2926; --line-2:#383631; --accent:#e9875a; --mark:#5d4b14; --mark-ink:#fff6d6;
+  --danger:#f19a8b; --danger-bg:#2a1714;
+}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+::selection{background:var(--mark);color:var(--mark-ink)}
+a{color:inherit}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+
+.wrap{max-width:760px;margin:0 auto;padding:0 24px}
+
+/* Header */
+header{border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--serif);font-size:19px;letter-spacing:-.01em;text-decoration:none}
+.brand i{width:20px;height:20px;border-radius:5px;background:var(--ink);display:grid;place-items:center}
+.brand i::before{content:"";width:10px;height:7px;border-top:1.6px solid var(--bg);border-bottom:1.6px solid var(--bg)}
+.src{font-size:13.5px;color:var(--muted);text-decoration:none;display:inline-flex;gap:6px;align-items:center;transition:color .15s}
+.src:hover{color:var(--ink)}
+
+/* Hero */
+.hero{padding:88px 0 0}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 18px}
+h1{font-family:var(--serif);font-weight:400;font-size:clamp(40px,6.4vw,60px);line-height:1.04;letter-spacing:-.022em;margin:0 0 18px}
+h1 em{font-style:italic;color:var(--muted)}
+.lede{font-size:17px;line-height:1.55;color:var(--muted);max-width:30em;margin:0 0 40px}
+
+/* Input */
+.field{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 18px;background:var(--surface);border:1px solid var(--line-2);border-radius:12px;transition:border-color .15s,box-shadow .15s}
+.field:focus-within{border-color:var(--ink);box-shadow:0 0 0 4px color-mix(in srgb,var(--ink) 7%,transparent)}
+.field input{flex:1;min-width:0;height:44px;border:0;outline:0;background:transparent;font-size:16px}
+.field input::placeholder{color:var(--faint)}
+.paste{height:36px;padding:0 12px;border-radius:8px;font-size:13.5px;color:var(--muted);transition:color .15s,background .15s}
+.paste:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.go{height:44px;padding:0 20px;border-radius:8px;background:var(--ink);color:var(--bg);font-weight:550;font-size:14.5px;display:inline-flex;align-items:center;gap:9px;transition:opacity .15s,transform .1s}
+.go:hover{opacity:.88}
+.go:active{transform:translateY(1px)}
+.go:disabled{opacity:.55;cursor:progress}
+.go svg{transition:transform .2s var(--ease)}
+.go:hover svg{transform:translateX(2px)}
+.meta-row{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:12.5px;color:var(--faint)}
+kbd{font-family:var(--mono);font-size:11px;color:var(--muted);padding:1px 5px;border:1px solid var(--line-2);border-bottom-width:2px;border-radius:4px;background:var(--surface)}
+
+/* Recent */
+.recent{margin-top:56px}
+.recent:empty{display:none}
+.label{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.recent ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.recent li button{width:100%;display:grid;grid-template-columns:64px 1fr auto;gap:14px;align-items:center;text-align:left;padding:10px 0;border-bottom:1px solid var(--line);transition:background .15s}
+.recent li button:hover .t{color:var(--ink)}
+.recent img{width:64px;aspect-ratio:16/9;object-fit:cover;border-radius:4px;background:var(--line)}
+.recent .t{color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .15s}
+.recent .a{color:var(--faint);font-size:12px;font-family:var(--mono)}
+
+/* Alert */
+.alert{display:none;margin-top:20px;padding:12px 14px;border-radius:10px;background:var(--danger-bg);color:var(--danger);font-size:14.5px;line-height:1.5;border-left:2px solid var(--danger)}
+.alert.show{display:block;animation:up .25s var(--ease)}
+
+/* Result */
+#result{display:none;margin-top:72px}
+#result.show{display:block;animation:up .4s var(--ease)}
+@keyframes up{from{opacity:0;transform:translateY(6px)}}
+.video{display:grid;grid-template-columns:200px 1fr;gap:24px;align-items:start;padding-bottom:28px}
+.thumb{position:relative;display:block;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:var(--line)}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s var(--ease)}
+.thumb:hover img{transform:scale(1.03)}
+.thumb .dur{position:absolute;right:6px;bottom:6px;font:500 11px/1 var(--mono);padding:4px 5px;border-radius:4px;background:rgba(0,0,0,.78);color:#fff}
+.video h2{font-family:var(--serif);font-weight:400;font-size:26px;line-height:1.2;letter-spacing:-.012em;margin:0 0 8px;text-wrap:balance}
+.video .by{color:var(--ink-2);font-size:14.5px;margin-bottom:12px}
+.facts{display:flex;flex-wrap:wrap;gap:4px 0;font-size:13px;color:var(--muted)}
+.facts span:not(:last-child)::after{content:"·";margin:0 8px;color:var(--faint)}
+.facts .auto{color:var(--accent)}
+
+.toolbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0;background:var(--bg);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.toolbar .grow{flex:1}
+.seg{display:inline-flex;padding:2px;border-radius:8px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.seg button{height:30px;padding:0 12px;border-radius:6px;font-size:13px;color:var(--muted);transition:color .15s,background .15s}
+.seg button:hover{color:var(--ink)}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 1px var(--line)}
+.ctl{height:34px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface);font-size:13px;padding:0 10px;outline:0;transition:border-color .15s}
+.ctl:focus{border-color:var(--ink)}
+select.ctl{padding-right:6px;max-width:170px}
+.find-wrap{position:relative}
+.find-wrap svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--faint);pointer-events:none}
+.find{width:170px;padding-left:30px}
+.find::-webkit-search-cancel-button{display:none}
+.count{font:12px var(--mono);color:var(--faint);min-width:2ch}
+.tb{height:34px;padding:0 11px;border-radius:8px;font-size:13px;color:var(--ink-2);display:inline-flex;align-items:center;gap:6px;transition:background .15s,color .15s}
+.tb:hover{background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink)}
+.tb.main{background:var(--ink);color:var(--bg);padding:0 14px;font-weight:550}
+.tb.main:hover{opacity:.88;background:var(--ink);color:var(--bg)}
+
+.body{padding:36px 0 0;font-family:var(--serif);font-size:19px;line-height:1.72;color:var(--ink-2);font-variant-numeric:oldstyle-nums;hyphens:auto}
+.body p{margin:0 0 1.15em;max-width:36em}
+.body p:first-child::first-letter{font-size:3.1em;float:left;line-height:.9;padding:.06em .08em 0 0;color:var(--ink)}
+.line{display:grid;grid-template-columns:64px 1fr;gap:12px;padding:5px 0;max-width:40em}
+.line a{font:12.5px/2.6 var(--mono);color:var(--faint);text-decoration:none;font-variant-numeric:tabular-nums;transition:color .15s}
+.line a:hover{color:var(--accent)}
+.line div{font-size:18px;line-height:1.6}
+.empty{font-family:var(--sans);font-size:14.5px;color:var(--faint)}
+mark{background:var(--mark);color:var(--mark-ink);border-radius:2px;padding:0 1px}
+
+.sk{height:12px;border-radius:4px;margin:14px 0;background:linear-gradient(90deg,var(--line) 0%,color-mix(in srgb,var(--line) 40%,var(--bg)) 50%,var(--line) 100%);background-size:200% 100%;animation:sh 1.3s linear infinite}
+@keyframes sh{to{background-position:-200% 0}}
+
+.spin{width:14px;height:14px;border-radius:50%;border:1.6px solid color-mix(in srgb,var(--bg) 40%,transparent);border-top-color:var(--bg);animation:r .7s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,12px);opacity:0;pointer-events:none;padding:10px 16px;border-radius:8px;background:var(--ink);color:var(--bg);font-size:13.5px;transition:opacity .2s,transform .25s var(--ease);z-index:50}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+footer{margin-top:120px;border-top:1px solid var(--line)}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-top:22px;padding-bottom:40px;font-size:12.5px;color:var(--faint);line-height:1.6}
+footer a{color:var(--muted);text-decoration:none}
+footer a:hover{color:var(--ink)}
+
+@media (max-width:640px){
+  .wrap{padding:0 18px}
+  .hero{padding-top:56px}
+  .field{flex-wrap:wrap;padding:6px}
+  .field input{flex-basis:100%;padding:0 10px}
+  .paste{flex:1}
+  .go{flex:2;justify-content:center}
+  .meta-row .keys{display:none}
+  .video{grid-template-columns:1fr;gap:16px}
+  .video h2{font-size:22px}
+  .toolbar{gap:6px}
+  .find-wrap{order:9;flex-basis:100%}
+  .find{width:100%}
+  .toolbar .grow{display:none}
+  .body{font-size:18px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="brand" href="/"><i></i>Transcript</a>
+    <a class="src" href="https://github.com/masabinhok/yt-transcript" target="_blank" rel="noopener">Source on GitHub <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3.5 8.5l5-5M4.5 3.5h4v4"/></svg></a>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <p class="eyebrow">YouTube to text</p>
+    <h1>Read any video,<br><em>don't watch it.</em></h1>
+    <p class="lede">Paste a YouTube link to get its full transcript as clean, searchable text you can copy or download.</p>
+
+    <form class="field" id="form" autocomplete="off">
+      <input id="url" type="text" inputmode="url" placeholder="Paste a YouTube link" aria-label="YouTube link" autofocus spellcheck="false">
+      <button type="button" class="paste" id="pasteBtn">Paste</button>
+      <button class="go" id="go" type="submit">Get transcript <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></button>
+    </form>
+    <div class="meta-row">
+      <span>Works with watch, youtu.be, Shorts and live links.</span>
+      <span class="keys"><kbd>/</kbd> to focus &nbsp; <kbd>↵</kbd> to fetch</span>
+    </div>
+
+    <div class="alert" id="alert" role="alert"><span id="alertText"></span></div>
+    <div class="recent" id="recent"></div>
+  </section>
+
+  <section id="result" aria-live="polite">
+    <div class="video" id="video"></div>
+    <div class="toolbar">
+      <div class="seg" role="tablist" aria-label="View">
+        <button id="vPara" class="on" type="button" role="tab">Text</button>
+        <button id="vTime" type="button" role="tab">Timestamps</button>
+      </div>
+      <select class="ctl" id="lang" aria-label="Caption language"></select>
+      <div class="find-wrap">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14" stroke-linecap="round"/></svg>
+        <input class="ctl find" id="find" type="search" placeholder="Find in transcript" aria-label="Find in transcript">
+      </div>
+      <span class="count" id="count"></span>
+      <span class="grow"></span>
+      <button class="tb" id="dl" type="button" title="Download as .txt">Download</button>
+      <button class="tb" id="copyAi" type="button" title="Copy with a short prompt for an AI assistant">Copy with prompt</button>
+      <button class="tb main" id="copy" type="button">Copy</button>
+    </div>
+    <article class="body" id="body"></article>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Works for videos with captions, including auto-generated ones.</span>
+    <span>MIT licensed · <a href="https://github.com/masabinhok/yt-transcript" target="_blank" rel="noopener">GitHub</a> · Not affiliated with YouTube</span>
+  </div>
+</footer>
+<div class="toast" id="toast" role="status"><span id="toastText"></span></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const state = { data: null, mode: "para", q: "" };
+const GO_LABEL = $("go").innerHTML;
+
+function videoId(s) {
+  s = (s || "").trim();
+  if (/^[\w-]{11}$/.test(s)) return s;
+  const m = s.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/);
+  return m ? m[1] : null;
+}
+const fmt = (sec) => {
+  sec = Math.floor(sec); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+  return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0");
+};
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function toast(msg) {
+  $("toastText").textContent = msg; $("toast").classList.add("show");
+  clearTimeout(toast.t); toast.t = setTimeout(() => $("toast").classList.remove("show"), 1800);
+}
+function showError(msg) { $("alertText").textContent = msg; $("alert").classList.add("show"); }
+function clearError() { $("alert").classList.remove("show"); }
+
+// Group short caption lines into readable paragraphs.
+function paragraphs(segs) {
+  const out = []; let cur = [], start = 0, len = 0;
+  for (const g of segs) {
+    if (!cur.length) start = g.s;
+    cur.push(g.t); len += g.t.length;
+    const end = /[.!?]["')]?$/.test(g.t);
+    if ((len > 420 && end) || len > 700 || g.s - start > 60 && end) { out.push(cur.join(" ")); cur = []; len = 0; }
+  }
+  if (cur.length) out.push(cur.join(" "));
+  return out;
+}
+function plainText(withTimes) {
+  const d = state.data; if (!d) return "";
+  return withTimes ? d.segments.map((g) => `[${fmt(g.s)}] ${g.t}`).join("\n") : paragraphs(d.segments).join("\n\n");
+}
+function hl(text) {
+  const h = esc(text); if (!state.q) return h;
+  const q = esc(state.q).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return h.replace(new RegExp(q, "gi"), (m) => `<mark>${m}</mark>`);
+}
+function render() {
+  const d = state.data; if (!d) return;
+  const body = $("body");
+  if (state.mode === "time") {
+    let segs = d.segments;
+    if (state.q) segs = segs.filter((g) => g.t.toLowerCase().includes(state.q.toLowerCase()));
+    body.innerHTML = segs.map((g) => `<div class="line"><a href="https://www.youtube.com/watch?v=${d.videoId}&t=${Math.floor(g.s)}s" target="_blank" rel="noopener">${fmt(g.s)}</a><div>${hl(g.t)}</div></div>`).join("") || `<p class="empty">No matches.</p>`;
+  } else {
+    body.innerHTML = paragraphs(d.segments).map((p) => `<p>${hl(p)}</p>`).join("");
+  }
+  $("vPara").classList.toggle("on", state.mode === "para");
+  $("vTime").classList.toggle("on", state.mode === "time");
+  const n = state.q ? body.querySelectorAll("mark").length : 0;
+  $("count").textContent = state.q ? (n ? n : "0") : "";
+  if (n) body.querySelector("mark").scrollIntoView({ block: "center", behavior: "smooth" });
+}
+function renderVideo(d) {
+  const words = d.segments.reduce((n, g) => n + g.t.split(/\s+/).length, 0);
+  const facts = [
+    d.lengthSeconds ? fmt(d.lengthSeconds) : "",
+    `${words.toLocaleString()} words`,
+    `${Math.max(1, Math.round(words / 230))} min read`,
+    esc(d.languageName || ""),
+  ].filter(Boolean).map((f) => `<span>${f}</span>`).join("") + (d.auto ? `<span class="auto">Auto-generated captions</span>` : "");
+  $("video").innerHTML = `
+    <a class="thumb" href="https://www.youtube.com/watch?v=${d.videoId}" target="_blank" rel="noopener" aria-label="Open on YouTube">
+      <img src="https://i.ytimg.com/vi/${d.videoId}/mqdefault.jpg" alt="">
+      ${d.lengthSeconds ? `<span class="dur">${fmt(d.lengthSeconds)}</span>` : ""}
+    </a>
+    <div>
+      <h2>${esc(d.title || "Untitled video")}</h2>
+      <div class="by">${esc(d.author || "")}</div>
+      <div class="facts">${facts}</div>
+    </div>`;
+  $("lang").innerHTML = d.tracks.map((t) => `<option value="${esc(t.code)}" ${t.code === d.language ? "selected" : ""}>${esc(t.name)}${t.auto ? " (auto)" : ""}</option>`).join("");
+  $("lang").style.display = d.tracks.length > 1 ? "" : "none";
+}
+function loading() {
+  $("result").classList.add("show");
+  $("video").innerHTML = `<div class="thumb"></div><div><div class="sk" style="width:85%;height:20px;margin-top:4px"></div><div class="sk" style="width:55%;height:20px"></div><div class="sk" style="width:30%"></div></div>`;
+  $("body").innerHTML = Array.from({ length: 8 }, (_, i) => `<div class="sk" style="width:${96 - (i % 4) * 11}%"></div>`).join("");
+  $("count").textContent = "";
+}
+
+async function load(input, lang = "") {
+  clearError();
+  const id = videoId(input);
+  if (!id) { showError("That doesn't look like a YouTube link. Copy it again from the address bar or the Share button."); return; }
+  const go = $("go"); go.disabled = true; go.innerHTML = `<span class="spin"></span>Fetching`;
+  loading();
+  try {
+    const r = await fetch(`/api/transcript?v=${id}${lang ? "&lang=" + encodeURIComponent(lang) : ""}`);
+    const d = await r.json().catch(() => ({ message: "Unexpected response from the server." }));
+    if (!r.ok) throw new Error(d.message || "Something went wrong.");
+    state.data = d; state.q = ""; $("find").value = "";
+    renderVideo(d); render();
+    history.replaceState(null, "", `?v=${id}`);
+    remember(d);
+  } catch (e) {
+    $("result").classList.remove("show"); showError(e.message);
+  } finally { go.disabled = false; go.innerHTML = GO_LABEL; }
+}
+
+function remember(d) {
+  let list = JSON.parse(localStorage.getItem("recent") || "[]").filter((x) => x.id !== d.videoId);
+  list.unshift({ id: d.videoId, title: d.title, len: d.lengthSeconds }); list = list.slice(0, 5);
+  localStorage.setItem("recent", JSON.stringify(list)); renderRecent();
+}
+function renderRecent() {
+  const list = JSON.parse(localStorage.getItem("recent") || "[]");
+  $("recent").innerHTML = list.length ? `<p class="label">Recent</p><ul>${list.map((x) => `<li><button data-id="${esc(x.id)}" type="button"><img src="https://i.ytimg.com/vi/${esc(x.id)}/default.jpg" alt="" loading="lazy"><span class="t">${esc(x.title || x.id)}</span><span class="a">${x.len ? fmt(x.len) : ""}</span></button></li>`).join("")}</ul>` : "";
+}
+
+async function copy(text, msg) {
+  try { await navigator.clipboard.writeText(text); }
+  catch { const t = document.createElement("textarea"); t.value = text; document.body.append(t); t.select(); document.execCommand("copy"); t.remove(); }
+  toast(msg);
+}
+
+$("form").addEventListener("submit", (e) => { e.preventDefault(); load($("url").value); });
+$("pasteBtn").addEventListener("click", async () => {
+  try { const t = await navigator.clipboard.readText(); $("url").value = t; if (videoId(t)) load(t); }
+  catch { $("url").focus(); toast("Press Ctrl/⌘ + V to paste"); }
+});
+$("url").addEventListener("paste", (e) => { const t = e.clipboardData.getData("text"); if (videoId(t)) setTimeout(() => load(t), 50); });
+$("vPara").onclick = () => { state.mode = "para"; render(); };
+$("vTime").onclick = () => { state.mode = "time"; render(); };
+$("lang").onchange = (e) => load(state.data.videoId, e.target.value);
+$("find").oninput = (e) => { state.q = e.target.value.trim(); render(); };
+$("copy").onclick = () => copy(plainText(state.mode === "time"), "Copied to clipboard");
+$("copyAi").onclick = () => {
+  const d = state.data;
+  copy(`Here is the transcript of the YouTube video "${d.title}" by ${d.author} (https://youtu.be/${d.videoId}). Please read it and help me understand it.\n\n---\n${plainText(state.mode === "time")}`, "Copied with prompt");
+};
+$("dl").onclick = () => {
+  const d = state.data;
+  const blob = new Blob([`${d.title}\n${d.author}\nhttps://youtu.be/${d.videoId}\n\n${plainText(state.mode === "time")}\n`], { type: "text/plain" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = (d.title || d.videoId).replace(/[^\w\- ]+/g, "").trim().slice(0, 80) + ".txt"; a.click();
+  URL.revokeObjectURL(a.href);
+};
+$("recent").onclick = (e) => { const c = e.target.closest("button[data-id]"); if (c) { $("url").value = `https://youtu.be/${c.dataset.id}`; load(c.dataset.id); } };
+document.addEventListener("keydown", (e) => {
+  const tag = document.activeElement.tagName;
+  if (e.key === "/" && tag !== "INPUT" && tag !== "SELECT") { e.preventDefault(); $("url").focus(); $("url").select(); }
+});
+
+renderRecent();
+const initial = new URLSearchParams(location.search).get("v");
+if (initial) { $("url").value = `https://youtu.be/${initial}`; load(initial); }
+</script>
+</body>
+</html>

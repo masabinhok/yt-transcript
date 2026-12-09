@@ -1,0 +1,66 @@
+# Transcript: YouTube to clean text
+
+Paste a YouTube link, get the full transcript as clean text. Read it, search it, copy it, download it, or copy it with a ready-made prompt for your AI assistant.
+
+Live: https://transcript.sabinshrestha3.com.np
+
+## Features
+
+- Works with `watch?v=`, `youtu.be`, Shorts, embed and live links
+- Paragraph view or timestamp view (timestamps link to that moment in the video)
+- Search inside the transcript
+- Pick another caption language when the video has more than one
+- Copy, "Copy for AI" (adds a short prompt), and download as `.txt`
+- Recent videos remembered in your browser
+- Share a result: `https://transcript.sabinshrestha3.com.np/?v=VIDEO_ID`
+
+## How it works
+
+Browsers can't read YouTube captions directly (CORS), so a tiny
+[Cloudflare Worker](src/worker.js) does it server-side:
+
+1. Loads the watch page to get YouTube's public API key
+2. Asks the player API for the caption tracks
+3. Downloads the chosen track and turns it into plain text
+
+Results are cached for a day. The UI is one static file: [public/index.html](public/index.html).
+
+## Run locally
+
+```bash
+npm install
+npm run dev     # http://localhost:8787
+npm test
+```
+
+## Deploy (Cloudflare)
+
+```bash
+npx wrangler login
+npm run deploy
+```
+
+Change the `routes` entry in `wrangler.jsonc` to your own domain (the domain's DNS must be on Cloudflare), or remove it to use the free `*.workers.dev` URL.
+
+## Command line version
+
+No server needed, runs on your own internet:
+
+```bash
+pip install youtube-transcript-api
+python cli/yt_transcript.py                # paste links one by one
+python cli/yt_transcript.py <link> --times # keep timestamps
+```
+
+It saves each transcript to `transcripts/<id>.txt` and copies it to your clipboard.
+
+## Limits
+
+- Only videos with captions (auto-generated captions count).
+- Age-restricted and private videos don't work.
+- YouTube sometimes blocks requests from cloud servers. If the site says it's blocked, try again later or use the command line version.
+- Uses YouTube's unofficial endpoints, so it may break if YouTube changes them.
+
+## License
+
+MIT

@@ -1,0 +1,14 @@
+{
+  "name": "yt-transcript",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Paste a YouTube link, get a clean transcript. Runs on Cloudflare Workers.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test test/*.test.js"
+  },
+  "devDependencies": { "wrangler": "^4" }
+}
