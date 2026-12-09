@@ -12,6 +12,7 @@ Live: https://transcript.sabinshrestha3.com.np
 - Search inside the transcript
 - Pick another caption language when the video has more than one
 - Copy, "Copy for AI" (adds a short prompt), and download as `.txt`
+- **Ask AI**: summarize a video or a whole playlist, or ask questions about it, with your own model (bring your own key). Answers link to the exact moment in the video
 - Recent videos remembered in your browser
 - Share a result: `https://transcript.sabinshrestha3.com.np/?v=VIDEO_ID` or `?list=PLAYLIST_ID`
 
@@ -29,6 +30,36 @@ For playlists it reads the video list from YouTube's browse API, page by page
 YouTube Mixes (`list=RD…`) are made per viewer and can't be read.
 
 Transcripts are cached for a day, playlists for an hour. The UI is one static file: [public/index.html](public/index.html).
+
+## Ask AI (bring your own model)
+
+The AI features run entirely in the visitor's browser ([public/ai.js](public/ai.js)).
+The visitor picks a provider in the settings panel and the browser calls it
+directly; the key is kept in `localStorage` and never reaches this site's Worker.
+
+| Provider | Cost | Notes |
+| --- | --- | --- |
+| Ollama | free, local | start it with `OLLAMA_ORIGINS="https://your-site" ollama serve` |
+| LM Studio | free, local | turn on "Enable CORS" in its server settings |
+| Google Gemini | free key | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) |
+| Groq | free key | small per-minute limits; long videos are read in parts with pauses |
+| OpenRouter | free models | models ending in `:free` |
+| OpenAI, Anthropic | paid key | |
+| Other | | any OpenAI-compatible server that allows browser requests |
+
+Local models need Chrome, Edge or Firefox; Safari blocks web pages from calling `localhost`.
+
+How it works:
+
+- Transcripts are cut into blocks of about a minute, each tagged with where it
+  starts (`[12:34]`, or `[3 · 12:34]` for video 3 of a playlist). The model is
+  asked to cite those tags, and the page turns them into links to that moment.
+- **Summaries** send the whole transcript when it fits the model's context size.
+  Longer videos and playlists are read in parts; the model writes notes on each
+  part, then summarizes the notes.
+- **Questions** send the whole transcript when it fits; otherwise the blocks
+  that best match the question (BM25 keyword search, in the browser) are sent.
+  Earlier questions in the conversation are included for follow-ups.
 
 ## Run locally
 

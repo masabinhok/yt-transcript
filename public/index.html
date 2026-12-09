@@ -25,6 +25,7 @@
   --danger:#f19a8b; --danger-bg:#2a1714;
 }}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 ::selection{background:var(--mark);color:var(--mark-ink)}
@@ -118,6 +119,8 @@ kbd{font-family:var(--mono);font-size:11px;color:var(--muted);padding:1px 5px;bo
 .facts{display:flex;flex-wrap:wrap;gap:4px 0;font-size:13px;color:var(--muted)}
 .facts span:not(:last-child)::after{content:"·";margin:0 8px;color:var(--faint)}
 .facts .auto{color:var(--accent)}
+.ai-cta{margin-top:16px;height:34px;padding:0 14px;border-radius:999px;border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line-2));color:var(--accent);font-size:13.5px;font-weight:550;display:inline-flex;align-items:center;gap:7px;transition:background .15s,border-color .15s}
+.ai-cta:hover{background:color-mix(in srgb,var(--accent) 8%,transparent);border-color:var(--accent)}
 
 .toolbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0;background:var(--bg);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .toolbar .grow{flex:1}
@@ -156,6 +159,67 @@ mark{background:var(--mark);color:var(--mark-ink);border-radius:2px;padding:0 1p
 
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,12px);opacity:0;pointer-events:none;padding:10px 16px;border-radius:8px;background:var(--ink);color:var(--bg);font-size:13.5px;transition:opacity .2s,transform .25s var(--ease);z-index:50}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* AI drawer */
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(480px,100vw);display:flex;flex-direction:column;background:var(--surface);border-left:1px solid var(--line);box-shadow:-16px 0 48px rgba(0,0,0,.10);transform:translateX(104%);visibility:hidden;transition:transform .3s var(--ease),visibility 0s .3s;z-index:40}
+.drawer.show{transform:none;visibility:visible;transition:transform .3s var(--ease)}
+.dr-head{display:flex;align-items:center;gap:6px;padding:12px 12px 12px 20px;border-bottom:1px solid var(--line)}
+.dr-head .grow{flex:1;min-width:0}
+.dr-head .ttl{font-family:var(--serif);font-size:19px;letter-spacing:-.01em}
+.dr-head .scope{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;color:var(--muted);transition:background .15s,color .15s}
+.icon:hover,.icon.on{background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink)}
+.dr-body{flex:1;overflow:auto;padding:20px;overscroll-behavior:contain}
+.dr-empty{color:var(--muted);font-size:14px;line-height:1.55}
+.dr-empty p{margin:0 0 14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{height:34px;padding:0 13px;border-radius:999px;border:1px solid var(--line-2);font-size:13.5px;color:var(--ink-2);transition:border-color .15s,background .15s}
+.chip:hover{border-color:var(--ink);color:var(--ink)}
+.chip:disabled{opacity:.5;cursor:default}
+.msg{margin:0 0 18px}
+.msg.user{margin-left:auto;max-width:85%;width:fit-content;padding:9px 13px;border-radius:12px 12px 4px 12px;background:color-mix(in srgb,var(--ink) 7%,transparent);font-size:14.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.ai{font-family:var(--serif);font-size:16.5px;line-height:1.62;color:var(--ink-2);overflow-wrap:anywhere}
+.msg.ai p{margin:0 0 .8em}
+.msg.ai h4{font-family:var(--sans);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:1.3em 0 .5em}
+.msg.ai h4:first-child{margin-top:0}
+.msg.ai ul,.msg.ai ol{margin:0 0 .9em;padding-left:1.2em}
+.msg.ai li{margin:0 0 .4em}
+.msg.ai code{font:13px var(--mono);padding:1px 4px;border-radius:4px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.msg.ai pre{margin:0 0 .9em;padding:10px 12px;border-radius:8px;background:color-mix(in srgb,var(--ink) 6%,transparent);overflow:auto}
+.msg.ai pre code{padding:0;background:none}
+.ts{font:500 11.5px/1 var(--mono);padding:2px 5px;border-radius:4px;color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);text-decoration:none;white-space:nowrap;vertical-align:1px}
+a.ts:hover{background:color-mix(in srgb,var(--accent) 18%,transparent)}
+.msg .st{font-family:var(--sans);font-size:13px;color:var(--faint);display:flex;align-items:center;gap:8px}
+.msg .st::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);animation:pulse 1s ease-in-out infinite}
+.msg .err{font-family:var(--sans);font-size:14px;line-height:1.5;padding:10px 12px;border-radius:8px;background:var(--danger-bg);color:var(--danger)}
+.msg .acts{display:flex;gap:4px;margin-top:2px}
+.msg .acts button{font-family:var(--sans);font-size:12.5px;color:var(--faint);padding:4px 6px;border-radius:6px}
+.msg .acts button:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.msg .note{font-family:var(--sans);font-size:12.5px;color:var(--faint)}
+.dr-foot{border-top:1px solid var(--line);padding:12px 12px 10px}
+.ask{display:flex;align-items:flex-end;gap:6px;padding:6px 6px 6px 12px;border:1px solid var(--line-2);border-radius:12px;background:var(--bg);transition:border-color .15s}
+.ask:focus-within{border-color:var(--ink)}
+.ask textarea{flex:1;min-width:0;border:0;outline:0;background:transparent;resize:none;font:inherit;font-size:15px;line-height:1.45;padding:6px 0;max-height:160px}
+.ask .tb.main{height:34px}
+.dr-model{display:flex;justify-content:space-between;gap:8px;margin-top:8px;padding:0 4px;font-size:12px;color:var(--faint)}
+.dr-model button{color:var(--muted);font-size:12px;text-decoration:underline;text-underline-offset:2px}
+.dr-set{flex:1;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:16px}
+.dr-set[hidden]{display:none}
+.dr-set label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink-2);font-weight:550}
+.dr-set .ctl{width:100%;height:38px;font-weight:400}
+.dr-set select.ctl{max-width:none}
+.dr-set .row{display:flex;gap:6px}
+.dr-set .row .tb{white-space:nowrap}
+.dr-set .hint{font-size:12.5px;color:var(--muted);font-weight:400;line-height:1.5;white-space:pre-line}
+.dr-set .hint code{display:block;margin-top:6px;padding:8px 10px;border-radius:6px;font:12px/1.5 var(--mono);background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink);white-space:pre-wrap;word-break:break-all;user-select:all}
+.dr-set .hint a{color:var(--accent)}
+.dr-set .msgline{font-size:12.5px;min-height:1.2em;color:var(--muted)}
+.dr-set .msgline.bad{color:var(--danger)}
+.dr-set .privacy{font-size:12px;color:var(--faint);line-height:1.5;border-top:1px solid var(--line);padding-top:14px;margin-top:auto}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.18);opacity:0;pointer-events:none;transition:opacity .3s;z-index:39}
+.scrim.show{opacity:1;pointer-events:auto}
+@media (min-width:1100px){.scrim{display:none}}
+@media (min-width:1240px){body{transition:padding-right .3s var(--ease)}body.ai-open{padding-right:480px}.ai-open .toast{margin-left:-240px}}
 
 footer{margin-top:120px;border-top:1px solid var(--line)}
 footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-top:22px;padding-bottom:40px;font-size:12.5px;color:var(--faint);line-height:1.6}
@@ -219,6 +283,7 @@ footer a:hover{color:var(--ink)}
         <div class="facts" id="plFacts"></div>
       </div>
       <div class="pl-actions">
+        <button class="ai-cta" id="aiPl" type="button" hidden style="margin:0 4px 0 0" title="Summarize or ask questions across the playlist"><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0l1.6 5.2L15 7l-5.4 1.8L8 14l-1.6-5.2L1 7l5.4-1.8z"/></svg>Ask AI</button>
         <button class="tb" id="plDl" type="button" hidden>Download all</button>
         <button class="tb" id="plCopyAi" type="button" hidden>Copy all with prompt</button>
         <button class="tb" id="plCopy" type="button" hidden>Copy all</button>
@@ -258,6 +323,44 @@ footer a:hover{color:var(--ink)}
     <span>MIT licensed · <a href="https://github.com/masabinhok/yt-transcript" target="_blank" rel="noopener">GitHub</a> · Not affiliated with YouTube</span>
   </div>
 </footer>
+<div class="scrim" id="aiScrim"></div>
+<aside class="drawer" id="ai" aria-label="Ask AI">
+  <div class="dr-head">
+    <div class="grow"><div class="ttl">Ask AI</div><div class="scope" id="aiScope"></div></div>
+    <button class="icon" id="aiNew" type="button" title="New conversation" aria-label="New conversation"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+    <button class="icon" id="aiSetBtn" type="button" title="Model settings" aria-label="Model settings"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.7M8 12.5v1.7M14.2 8h-1.7M3.5 8H1.8M12.4 3.6l-1.2 1.2M4.8 11.2l-1.2 1.2M12.4 12.4l-1.2-1.2M4.8 4.8L3.6 3.6" stroke-linecap="round"/></svg></button>
+    <button class="icon" id="aiClose" type="button" title="Close (Esc)" aria-label="Close"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M3 3l8 8M11 3l-8 8"/></svg></button>
+  </div>
+  <div class="dr-body" id="aiThread"></div>
+  <form class="dr-set" id="aiSettings" hidden autocomplete="off">
+    <label>Model provider
+      <select class="ctl" id="aiProv"></select>
+    </label>
+    <div class="hint" id="aiHelp"></div>
+    <label id="aiBaseWrap">Address
+      <input class="ctl" id="aiBase" type="url" spellcheck="false">
+    </label>
+    <label id="aiKeyWrap">API key
+      <input class="ctl" id="aiKey" type="password" spellcheck="false" placeholder="Paste your key">
+      <span class="hint" id="aiKeyHint"></span>
+    </label>
+    <label>Model
+      <span class="row"><input class="ctl" id="aiModelIn" list="aiModels" spellcheck="false" placeholder="Load the list or type a model name"><button class="tb" id="aiLoad" type="button">Load list</button></span>
+      <datalist id="aiModels"></datalist>
+    </label>
+    <label>Context size (tokens)
+      <input class="ctl" id="aiCtx" type="number" min="2048" step="1">
+      <span class="hint">How much the model reads at once. Longer transcripts are read in parts. For local models, more needs more memory.</span>
+    </label>
+    <div class="msgline" id="aiSetMsg"></div>
+    <div class="row"><button class="tb main" id="aiSave" type="submit">Save</button><button class="tb" id="aiTest" type="button">Test connection</button></div>
+    <p class="privacy">Your key is stored only in this browser. Requests go straight from your browser to the provider you pick; this site's server never sees your key, your questions or the answers.</p>
+  </form>
+  <div class="dr-foot" id="aiFoot">
+    <form class="ask" id="aiForm"><textarea id="aiInput" rows="1" placeholder="Ask a question about this video" aria-label="Question"></textarea><button class="tb main" id="aiSend" type="submit">Ask</button></form>
+    <div class="dr-model"><span id="aiModelLine"></span><button type="button" id="aiChange">Change model</button></div>
+  </div>
+</aside>
 <div class="toast" id="toast" role="status"><span id="toastText"></span></div>
 
 <script>
@@ -344,6 +447,7 @@ function renderVideo(d) {
       <h2>${esc(d.title || "Untitled video")}</h2>
       <div class="by">${esc(d.author || "")}</div>
       <div class="facts">${facts}</div>
+      <button class="ai-cta" type="button" data-ai="video"><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0l1.6 5.2L15 7l-5.4 1.8L8 14l-1.6-5.2L1 7l5.4-1.8z"/></svg>Summarize or ask AI</button>
     </div>`;
   $("lang").innerHTML = d.tracks.map((t) => `<option value="${esc(t.id)}" ${t.id === d.track ? "selected" : ""}>${esc(t.name)}${t.auto ? " (auto)" : ""}</option>`).join("");
   $("lang").style.display = d.tracks.length > 1 ? "" : "none";
@@ -390,6 +494,7 @@ async function load(id, lang = "") {
     state.data = d; state.q = ""; $("find").value = "";
     renderVideo(d); render();
     syncUrl(); remember(d); markCurrent();
+    if ($("ai").classList.contains("show") && aiState.scope?.type === "video") aiOpen("video");
   } catch (e) {
     $("result").classList.remove("show"); showError(e.message);
   } finally { busy(false); }
@@ -435,7 +540,8 @@ function updatePlaylistUi() {
   else if (done < n) { all.textContent = done ? `Continue (${done} / ${n})` : "Get all transcripts"; }
   else { all.textContent = "All fetched"; }
   all.disabled = !p.running && done >= n;
-  for (const b of ["plDl", "plCopy", "plCopyAi"]) $(b).hidden = !ok;
+  for (const b of ["plDl", "plCopy", "plCopyAi", "aiPl"]) $(b).hidden = !ok;
+  if (aiState.scope?.type === "playlist") aiScopeLine();
   $("plProgress").classList.toggle("show", done > 0 && done < n || p.running);
   $("plProgress").firstElementChild.style.width = (n ? done / n * 100 : 0) + "%";
   for (const [id, c] of p.cache) { const d = $("dot-" + id); if (d) d.className = "dot " + (c.data ? "ok" : "bad"); }
@@ -538,6 +644,231 @@ document.addEventListener("keydown", (e) => {
   const tag = document.activeElement.tagName;
   if (e.key === "/" && tag !== "INPUT" && tag !== "SELECT") { e.preventDefault(); $("url").focus(); $("url").select(); }
 });
+
+/* ---------- Ask AI (bring your own model) ---------- */
+let aiLib = null;
+const aiMod = async () => (aiLib ||= await import("/ai.js"));
+const aiState = { scope: null, msgs: [], ctrl: null };
+const AI_KEY = "ai.v1";
+const aiSaved = () => { try { return JSON.parse(localStorage.getItem(AI_KEY)) || {}; } catch { return {}; } };
+
+function aiCfg(lib, saved = aiSaved()) {
+  const provider = saved.provider || "ollama";
+  const p = lib.PROVIDERS[provider], mine = saved.per?.[provider] || {};
+  return { provider, kind: p.kind, base: mine.base || p.base, key: mine.key || "", model: mine.model || "", ctx: Number(mine.ctx) || p.ctx };
+}
+const aiReady = (lib, c) => c.model && (lib.PROVIDERS[c.provider].key !== true || c.key) && c.base;
+
+function aiScopeDocs(lib) {
+  const sc = aiState.scope;
+  if (sc?.type === "playlist" && state.pl?.playlistId === sc.key) {
+    return state.pl.videos.map((v, i) => ({ v, i, d: state.pl.cache.get(v.id)?.data })).filter((x) => x.d)
+      .map(({ i, d }) => ({ n: i + 1, title: d.title, author: d.author, videoId: d.videoId, blocks: lib.toBlocks(d, i + 1) }));
+  }
+  if (sc?.type === "video" && state.data?.videoId === sc.key) {
+    const d = state.data;
+    return [{ n: null, title: d.title, author: d.author, videoId: d.videoId, blocks: lib.toBlocks(d) }];
+  }
+  return [];
+}
+function aiLink(n, sec) {
+  const sc = aiState.scope;
+  let id = null, len = 0;
+  if (sc?.type === "video") { id = sc.key; len = state.data?.videoId === id ? state.data.lengthSeconds : 0; }
+  if (sc?.type === "playlist" && n) { const v = state.pl?.videos[n - 1]; id = v?.id; len = v?.lengthSeconds; }
+  if (!id || (len && sec > len + 5)) return "";
+  return `https://www.youtube.com/watch?v=${id}&t=${sec}s`;
+}
+function aiScopeLine() {
+  const sc = aiState.scope; let t = "";
+  if (sc?.type === "video") t = state.data?.title || "";
+  else if (sc?.type === "playlist" && state.pl) {
+    const have = [...state.pl.cache.values()].filter((c) => c.data).length, n = state.pl.videos.length;
+    t = `${state.pl.title} · ${have === n ? `${n} videos` : `${have} of ${n} videos fetched`}`;
+  }
+  $("aiScope").textContent = t;
+  $("aiInput").placeholder = sc?.type === "playlist" ? "Ask a question about this playlist" : "Ask a question about this video";
+}
+
+async function aiOpen(type) {
+  const key = type === "playlist" ? state.pl?.playlistId : state.data?.videoId;
+  if (!key) return;
+  if (aiState.scope?.type !== type || aiState.scope?.key !== key) {
+    aiState.ctrl?.abort(); aiState.scope = { type, key }; aiState.msgs = [];
+  }
+  $("ai").classList.add("show"); $("aiScrim").classList.add("show"); document.body.classList.add("ai-open");
+  aiScopeLine();
+  const lib = await aiMod();
+  if (!aiReady(lib, aiCfg(lib))) aiShowSettings(true);
+  else { aiShowSettings(false); $("aiInput").focus(); }
+}
+function aiClose() { $("ai").classList.remove("show"); $("aiScrim").classList.remove("show"); document.body.classList.remove("ai-open"); }
+
+async function aiRenderThread() {
+  const lib = await aiMod();
+  const busy = !!aiState.ctrl;
+  $("aiSend").textContent = busy ? "Stop" : "Ask";
+  const c = aiCfg(lib);
+  $("aiModelLine").textContent = aiReady(lib, c) ? `${lib.PROVIDERS[c.provider].name.replace(/ \(.*/, "")} · ${c.model}` : "No model set up yet";
+  if (!aiState.msgs.length) {
+    const pl = aiState.scope?.type === "playlist";
+    $("aiThread").innerHTML = `<div class="dr-empty"><p>${pl ? "Summarize the whole playlist or ask about anything said in it." : "Summarize this video or ask about anything said in it."} Answers link to the exact moment in the video.</p>
+      <div class="chips">${Object.entries(lib.TASKS).map(([k, t]) => `<button class="chip" type="button" data-task="${k}">${t.label}</button>`).join("")}</div></div>`;
+    return;
+  }
+  $("aiThread").innerHTML = aiState.msgs.map((m, i) => aiMsgHtml(lib, m, i)).join("");
+}
+function aiMsgHtml(lib, m, i) {
+  if (m.role === "user") return `<div class="msg user">${esc(m.label || m.content)}</div>`;
+  const shown = lib.stripThinking(m.content || "");
+  let html = shown ? lib.renderMarkdown(shown, aiLink) : "";
+  if (m.status && !m.done) html += `<div class="st">${esc(!shown && /<think>/.test(m.content || "") ? "Thinking…" : m.status)}</div>`;
+  if (m.error) html += `<div class="err">${esc(m.error)}</div>`;
+  if (m.stopped) html += `<div class="note">Stopped.</div>`;
+  if (m.done && shown) html += `<div class="acts"><button type="button" data-copy="${i}">Copy</button>${i === aiState.msgs.length - 1 ? `<button type="button" data-retry="${i}">Retry</button>` : ""}</div>`;
+  return `<div class="msg ai" id="aimsg-${i}">${html}</div>`;
+}
+let aiPaint = 0;
+function aiUpdateMsg(i) {
+  if (aiPaint) return;
+  aiPaint = requestAnimationFrame(async () => {
+    aiPaint = 0;
+    const lib = await aiMod(), el = $("aimsg-" + i), body = $("aiThread");
+    if (!el) return aiRenderThread();
+    const stick = body.scrollHeight - body.scrollTop - body.clientHeight < 80;
+    el.outerHTML = aiMsgHtml(lib, aiState.msgs[i], i);
+    if (stick) body.scrollTop = body.scrollHeight;
+  });
+}
+
+async function aiRun(user, run) {
+  const lib = await aiMod();
+  const c = aiCfg(lib);
+  if (!aiReady(lib, c)) { aiShowSettings(true); return; }
+  const docs = aiScopeDocs(lib);
+  if (!docs.length) { toast(aiState.scope?.type === "playlist" ? "Fetch the playlist's transcripts first" : "Open a video first"); return; }
+  const history = aiState.msgs.filter((m) => m.done && !m.error && m.content).map((m) => ({ role: m.role, content: m.role === "user" ? m.content : lib.stripThinking(m.content) }));
+  aiState.msgs.push({ role: "user", done: true, ...user });
+  const m = { role: "assistant", content: "", status: "Starting…", run: { user, run } };
+  aiState.msgs.push(m);
+  const i = aiState.msgs.length - 1;
+  const ctrl = aiState.ctrl = new AbortController();
+  await aiRenderThread();
+  $("aiThread").scrollTop = $("aiThread").scrollHeight;
+  const opts = { signal: ctrl.signal, onStatus: (s) => { m.status = s; aiUpdateMsg(i); }, onDelta: (t) => { m.content = t; aiUpdateMsg(i); } };
+  try { m.content = await run(lib, c, docs, history, opts); }
+  catch (e) { if (e.name === "AbortError") m.stopped = true; else m.error = e.message || String(e); }
+  finally {
+    m.done = true;
+    if (aiState.ctrl === ctrl) aiState.ctrl = null;
+    if (aiState.msgs[i] === m) aiRenderThread();
+  }
+}
+const aiTask = (key) => aiMod().then((lib) => aiRun({ content: lib.TASKS[key].label, label: lib.TASKS[key].label },
+  (lib, c, docs, history, o) => lib.runTask(c, docs, key, o)));
+const aiAsk = (q) => aiRun({ content: q },
+  (lib, c, docs, history, o) => lib.runAsk(c, docs, q, history, o));
+
+/* Settings */
+async function aiShowSettings(on) {
+  const lib = await aiMod();
+  $("aiSettings").hidden = !on; $("aiThread").hidden = on; $("aiFoot").hidden = on;
+  $("aiSetBtn").classList.toggle("on", on);
+  if (!on) { aiRenderThread(); return; }
+  const saved = aiSaved();
+  $("aiProv").innerHTML = Object.entries(lib.PROVIDERS).map(([k, p]) => `<option value="${k}">${esc(p.name)}</option>`).join("");
+  $("aiProv").value = saved.provider || "ollama";
+  aiFillProvider(lib, saved);
+}
+function aiFillProvider(lib, saved = aiSaved()) {
+  const provider = $("aiProv").value, p = lib.PROVIDERS[provider];
+  const c = aiCfg(lib, { ...saved, provider });
+  $("aiHelp").innerHTML = p.help ? esc(p.help).replace(/\n(.+)$/s, (_, cmd) => `<code>${cmd.replace("{origin}", esc(location.origin))}</code>`) : "";
+  $("aiHelp").hidden = !p.help;
+  $("aiBaseWrap").hidden = !(p.local || provider === "custom");
+  $("aiBase").value = c.base; $("aiBase").placeholder = p.base || "https://example.com/v1";
+  $("aiKeyWrap").hidden = !p.key;
+  $("aiKey").value = c.key;
+  $("aiKey").placeholder = p.key === "optional" ? "Optional" : "Paste your key";
+  $("aiKeyHint").innerHTML = p.keyUrl ? `<a href="${p.keyUrl}" target="_blank" rel="noopener">Get a key</a>${/free/i.test(p.name) ? " (free)" : ""}` : "";
+  $("aiModelIn").value = c.model;
+  $("aiModels").innerHTML = "";
+  $("aiCtx").value = c.ctx;
+  aiSetMsg("");
+  if (!p.key || c.key) aiLoadModels(true);
+}
+function aiFormCfg(lib) {
+  const provider = $("aiProv").value, p = lib.PROVIDERS[provider];
+  return { provider, kind: p.kind, base: $("aiBase").value.trim() || p.base, key: $("aiKey").value.trim(), model: $("aiModelIn").value.trim(), ctx: Number($("aiCtx").value) || p.ctx };
+}
+function aiSetMsg(t, bad = false) { $("aiSetMsg").textContent = t; $("aiSetMsg").classList.toggle("bad", bad); }
+async function aiLoadModels(quiet = false) {
+  const lib = await aiMod(), c = aiFormCfg(lib);
+  if (lib.PROVIDERS[c.provider].key === true && !c.key) { if (!quiet) aiSetMsg("Paste your API key first.", true); return; }
+  aiSetMsg("Loading models…");
+  try {
+    const models = await lib.listModels(c);
+    if ($("aiProv").value !== c.provider) return;
+    $("aiModels").innerHTML = models.map((m) => `<option value="${esc(m)}">`).join("");
+    if (!$("aiModelIn").value) $("aiModelIn").value = lib.preferredModel(c.provider, models);
+    aiSetMsg(models.length ? `${models.length} models available. Click the model box to pick another.` : "No models found." + (c.provider === "ollama" ? " Run: ollama pull qwen2.5:7b" : ""), !models.length);
+  } catch (e) { if ($("aiProv").value === c.provider) aiSetMsg(e.message, true); }
+}
+async function aiSaveSettings() {
+  const lib = await aiMod(), c = aiFormCfg(lib), p = lib.PROVIDERS[c.provider];
+  if (p.key === true && !c.key) { aiSetMsg("Paste your API key.", true); return false; }
+  if (!c.base) { aiSetMsg("Enter the server address.", true); return false; }
+  if (!c.model) { aiSetMsg("Pick a model.", true); return false; }
+  const saved = aiSaved();
+  saved.provider = c.provider; saved.per ||= {};
+  saved.per[c.provider] = { base: c.base === p.base ? "" : c.base, key: c.key, model: c.model, ctx: c.ctx === p.ctx ? "" : c.ctx };
+  localStorage.setItem(AI_KEY, JSON.stringify(saved));
+  return true;
+}
+
+$("video").addEventListener("click", (e) => { if (e.target.closest("[data-ai]")) aiOpen("video"); });
+$("aiPl").onclick = () => aiOpen("playlist");
+$("aiClose").onclick = aiClose;
+$("aiScrim").onclick = aiClose;
+$("aiNew").onclick = () => { aiState.ctrl?.abort(); aiState.msgs = []; aiShowSettings(false); };
+$("aiSetBtn").onclick = () => aiShowSettings($("aiSettings").hidden);
+$("aiChange").onclick = () => aiShowSettings(true);
+$("aiProv").onchange = () => aiMod().then((lib) => aiFillProvider(lib));
+$("aiLoad").onclick = () => aiLoadModels(false);
+$("aiKey").onchange = () => { if (!$("aiModelIn").value) aiLoadModels(true); };
+$("aiSettings").onsubmit = async (e) => {
+  e.preventDefault();
+  if (await aiSaveSettings()) { aiShowSettings(false); toast("Model saved"); $("aiInput").focus(); }
+};
+$("aiTest").onclick = async () => {
+  const lib = await aiMod(), c = aiFormCfg(lib);
+  if (!c.model) { aiSetMsg("Pick a model first.", true); return; }
+  aiSetMsg("Asking the model to say hello…");
+  try {
+    const t = lib.stripThinking(await lib.stream(c, [{ role: "user", content: "Reply with just: Hello" }], { onStatus: aiSetMsg }));
+    aiSetMsg(`It works. The model said: "${t.trim().slice(0, 60)}"`);
+  } catch (e) { aiSetMsg(e.message, true); }
+};
+$("aiThread").onclick = (e) => {
+  const t = e.target.closest("[data-task]"); if (t) return aiTask(t.dataset.task);
+  const cp = e.target.closest("[data-copy]");
+  if (cp) return aiMod().then((lib) => copy(lib.stripThinking(aiState.msgs[cp.dataset.copy].content), "Copied answer"));
+  const rt = e.target.closest("[data-retry]");
+  if (rt && !aiState.ctrl) {
+    const m = aiState.msgs[rt.dataset.retry]; aiState.msgs.splice(rt.dataset.retry - 1, 2);
+    aiRun(m.run.user, m.run.run);
+  }
+};
+$("aiForm").onsubmit = (e) => {
+  e.preventDefault();
+  if (aiState.ctrl) { aiState.ctrl.abort(); return; }
+  const q = $("aiInput").value.trim(); if (!q) return;
+  $("aiInput").value = ""; $("aiInput").style.height = "";
+  aiAsk(q);
+};
+$("aiInput").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("aiForm").requestSubmit(); } });
+$("aiInput").addEventListener("input", (e) => { e.target.style.height = ""; e.target.style.height = e.target.scrollHeight + "px"; });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("ai").classList.contains("show")) aiClose(); });
 
 renderRecent();
 const q0 = new URLSearchParams(location.search), initial = q0.get("v"), initialList = q0.get("list");
