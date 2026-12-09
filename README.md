@@ -1,18 +1,19 @@
 # Transcript: YouTube to clean text
 
-Paste a YouTube link, get the full transcript as clean text. Read it, search it, copy it, download it, or copy it with a ready-made prompt for your AI assistant.
+Paste a YouTube link (a video or a whole playlist), get the full transcript as clean text. Read it, search it, copy it, download it, or copy it with a ready-made prompt for your AI assistant.
 
 Live: https://transcript.sabinshrestha3.com.np
 
 ## Features
 
 - Works with `watch?v=`, `youtu.be`, Shorts, embed and live links
+- Playlists: list every video, open any one, or fetch them all and copy or download them as one file
 - Paragraph view or timestamp view (timestamps link to that moment in the video)
 - Search inside the transcript
 - Pick another caption language when the video has more than one
 - Copy, "Copy for AI" (adds a short prompt), and download as `.txt`
 - Recent videos remembered in your browser
-- Share a result: `https://transcript.sabinshrestha3.com.np/?v=VIDEO_ID`
+- Share a result: `https://transcript.sabinshrestha3.com.np/?v=VIDEO_ID` or `?list=PLAYLIST_ID`
 
 ## How it works
 
@@ -23,7 +24,11 @@ Browsers can't read YouTube captions directly (CORS), so a tiny
 2. Asks the player API for the caption tracks
 3. Downloads the chosen track and turns it into plain text
 
-Results are cached for a day. The UI is one static file: [public/index.html](public/index.html).
+For playlists it reads the video list from YouTube's browse API, page by page
+(up to about 3,000 videos); the page then fetches each transcript, three at a time.
+YouTube Mixes (`list=RD…`) are made per viewer and can't be read.
+
+Transcripts are cached for a day, playlists for an hour. The UI is one static file: [public/index.html](public/index.html).
 
 ## Run locally
 

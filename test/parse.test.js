@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { getVideoId, parseXml, pickTrack } from "../src/worker.js";
+import { getVideoId, getPlaylistId, parseDuration, parsePlaylistPage, parseXml, pickTrack } from "../src/worker.js";
 
 test("getVideoId handles common link shapes", () => {
   for (const l of [
@@ -33,4 +33,37 @@ test("pickTrack tells manual and auto tracks of the same language apart", () => 
   assert.equal(pickTrack(tracks, "").id, "en");
   assert.equal(pickTrack([{ id: "a.en", code: "en", auto: true }], "").id, "a.en");
   assert.equal(pickTrack([{ id: "fr", code: "fr", auto: false }], "xx").id, "fr");
+});
+
+test("getPlaylistId finds the list in playlist and watch links", () => {
+  const id = "PL4cUxeGkcC9jLYyp2Aoh6hcWuxFDX6PBJ";
+  assert.equal(getPlaylistId(`https://www.youtube.com/playlist?list=${id}`), id);
+  assert.equal(getPlaylistId(`https://youtube.com/watch?v=dQw4w9WgXcQ&list=${id}&index=3`), id);
+  assert.equal(getPlaylistId(id), id);
+  assert.equal(getPlaylistId("https://youtu.be/dQw4w9WgXcQ"), null);
+  assert.equal(getPlaylistId("dQw4w9WgXcQ"), null);
+});
+
+test("parseDuration", () => {
+  assert.equal(parseDuration("1:30"), 90);
+  assert.equal(parseDuration("1:02:03"), 3723);
+  assert.equal(parseDuration("LIVE"), 0);
+});
+
+test("parsePlaylistPage reads both item formats and the next-page token", () => {
+  const data = {
+    contents: [
+      { playlistVideoRenderer: { videoId: "aaaaaaaaaaa", title: { runs: [{ text: "Old" }] }, lengthSeconds: "61" } },
+      { lockupViewModel: {
+        contentId: "bbbbbbbbbbb", contentType: "LOCKUP_CONTENT_TYPE_VIDEO",
+        contentImage: { thumbnailViewModel: { overlays: [{ thumbnailBottomOverlayViewModel: { badges: [{ thumbnailBadgeViewModel: { text: "2:05" } }] } }] } },
+        metadata: { lockupMetadataViewModel: { title: { content: "New" } } },
+      } },
+      { lockupViewModel: { contentId: "PLzzzzzzzzzz", contentType: "LOCKUP_CONTENT_TYPE_PLAYLIST" } },
+      { continuationItemViewModel: { continuationCommand: { innertubeCommand: { continuationCommand: { token: "TOK" } } } } },
+    ],
+  };
+  const p = parsePlaylistPage(data);
+  assert.deepEqual(p.videos.map((v) => [v.id, v.title, v.lengthSeconds]), [["aaaaaaaaaaa", "Old", 61], ["bbbbbbbbbbb", "New", 125]]);
+  assert.equal(p.next, "TOK");
 });

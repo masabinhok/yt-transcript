@@ -82,6 +82,28 @@ kbd{font-family:var(--mono);font-size:11px;color:var(--muted);padding:1px 5px;bo
 .alert{display:none;margin-top:20px;padding:12px 14px;border-radius:10px;background:var(--danger-bg);color:var(--danger);font-size:14.5px;line-height:1.5;border-left:2px solid var(--danger)}
 .alert.show{display:block;animation:up .25s var(--ease)}
 
+/* Playlist */
+#playlist{display:none;margin-top:72px}
+#playlist.show{display:block;animation:up .4s var(--ease)}
+.pl-head{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;padding-bottom:18px}
+.pl-head h2{font-family:var(--serif);font-weight:400;font-size:26px;line-height:1.2;letter-spacing:-.012em;margin:0 0 8px;text-wrap:balance}
+.pl-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.progress{height:3px;border-radius:2px;background:var(--line);overflow:hidden;margin:0 0 10px;display:none}
+.progress.show{display:block}
+.progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s var(--ease)}
+.pl-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line);max-height:420px;overflow:auto}
+.pl-list button{width:100%;display:grid;grid-template-columns:28px 64px 1fr auto 14px;gap:12px;align-items:center;text-align:left;padding:8px 0;border-bottom:1px solid var(--line)}
+.pl-list button:hover .t,.pl-list button.on .t{color:var(--ink)}
+.pl-list button.on{background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.pl-list .n{font:12px var(--mono);color:var(--faint);text-align:right}
+.pl-list img{width:64px;aspect-ratio:16/9;object-fit:cover;border-radius:4px;background:var(--line)}
+.pl-list .t{color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl-list .a{color:var(--faint);font-size:12px;font-family:var(--mono)}
+.dot{width:8px;height:8px;border-radius:50%;background:transparent}
+.dot.ok{background:#4c9a5b}.dot.bad{background:var(--danger)}.dot.busy{background:var(--faint);animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.3}}
+.pl-note{font-size:12.5px;color:var(--faint);margin-top:10px}
+
 /* Result */
 #result{display:none;margin-top:72px}
 #result.show{display:block;animation:up .4s var(--ease)}
@@ -155,6 +177,8 @@ footer a:hover{color:var(--ink)}
   .find{width:100%}
   .toolbar .grow{display:none}
   .body{font-size:18px}
+  .pl-list button{grid-template-columns:22px 56px 1fr auto 10px;gap:8px}
+  .pl-list img{width:56px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -171,7 +195,7 @@ footer a:hover{color:var(--ink)}
   <section class="hero">
     <p class="eyebrow">YouTube to text</p>
     <h1>Read any video,<br><em>don't watch it.</em></h1>
-    <p class="lede">Paste a YouTube link to get its full transcript as clean, searchable text you can copy or download.</p>
+    <p class="lede">Paste a YouTube video or playlist link to get its full transcript as clean, searchable text you can copy or download.</p>
 
     <form class="field" id="form" autocomplete="off">
       <input id="url" type="text" inputmode="url" placeholder="Paste a YouTube link" aria-label="YouTube link" autofocus spellcheck="false">
@@ -179,12 +203,31 @@ footer a:hover{color:var(--ink)}
       <button class="go" id="go" type="submit">Get transcript <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></button>
     </form>
     <div class="meta-row">
-      <span>Works with watch, youtu.be, Shorts and live links.</span>
+      <span>Works with watch, youtu.be, Shorts, live and playlist links.</span>
       <span class="keys"><kbd>/</kbd> to focus &nbsp; <kbd>↵</kbd> to fetch</span>
     </div>
 
     <div class="alert" id="alert" role="alert"><span id="alertText"></span></div>
     <div class="recent" id="recent"></div>
+  </section>
+
+  <section id="playlist" aria-live="polite">
+    <div class="pl-head">
+      <div>
+        <p class="label">Playlist</p>
+        <h2 id="plTitle"></h2>
+        <div class="facts" id="plFacts"></div>
+      </div>
+      <div class="pl-actions">
+        <button class="tb" id="plDl" type="button" hidden>Download all</button>
+        <button class="tb" id="plCopyAi" type="button" hidden>Copy all with prompt</button>
+        <button class="tb" id="plCopy" type="button" hidden>Copy all</button>
+        <button class="tb main" id="plAll" type="button">Get all transcripts</button>
+      </div>
+    </div>
+    <div class="progress" id="plProgress"><i></i></div>
+    <ul class="pl-list" id="plList"></ul>
+    <p class="pl-note" id="plNote"></p>
   </section>
 
   <section id="result" aria-live="polite">
@@ -219,7 +262,7 @@ footer a:hover{color:var(--ink)}
 
 <script>
 const $ = (id) => document.getElementById(id);
-const state = { data: null, mode: "para", q: "" };
+const state = { data: null, mode: "para", q: "", pl: null };
 const GO_LABEL = $("go").innerHTML;
 
 function videoId(s) {
@@ -227,6 +270,12 @@ function videoId(s) {
   if (/^[\w-]{11}$/.test(s)) return s;
   const m = s.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/);
   return m ? m[1] : null;
+}
+function playlistId(s) {
+  s = (s || "").trim();
+  const m = s.match(/[?&]list=([\w-]{10,})/);
+  if (m) return m[1];
+  return /^(PL|UU|OL|FL|RD)[\w-]{10,}$/.test(s) ? s : null;
 }
 const fmt = (sec) => {
   sec = Math.floor(sec); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
@@ -253,8 +302,8 @@ function paragraphs(segs) {
   if (cur.length) out.push(cur.join(" "));
   return out;
 }
-function plainText(withTimes) {
-  const d = state.data; if (!d) return "";
+function plainText(withTimes, d = state.data) {
+  if (!d) return "";
   return withTimes ? d.segments.map((g) => `[${fmt(g.s)}] ${g.t}`).join("\n") : paragraphs(d.segments).join("\n\n");
 }
 function hl(text) {
@@ -306,33 +355,133 @@ function loading() {
   $("count").textContent = "";
 }
 
-async function load(input, lang = "") {
-  clearError();
-  const id = videoId(input);
-  if (!id) { showError("That doesn't look like a YouTube link. Copy it again from the address bar or the Share button."); return; }
-  const go = $("go"); go.disabled = true; go.innerHTML = `<span class="spin"></span>Fetching`;
-  loading();
-  try {
-    const r = await fetch(`/api/transcript?v=${id}${lang ? "&lang=" + encodeURIComponent(lang) : ""}`);
-    const d = await r.json().catch(() => ({ message: "Unexpected response from the server." }));
-    if (!r.ok) throw new Error(d.message || "Something went wrong.");
-    state.data = d; state.q = ""; $("find").value = "";
-    renderVideo(d); render();
-    history.replaceState(null, "", `?v=${id}`);
-    remember(d);
-  } catch (e) {
-    $("result").classList.remove("show"); showError(e.message);
-  } finally { go.disabled = false; go.innerHTML = GO_LABEL; }
+async function api(path) {
+  const r = await fetch(path);
+  const d = await r.json().catch(() => ({ message: "Unexpected response from the server." }));
+  if (!r.ok) { const e = new Error(d.message || "Something went wrong."); e.code = d.error; throw e; }
+  return d;
+}
+const fetchTranscript = (id, lang = "") => api(`/api/transcript?v=${id}${lang ? "&lang=" + encodeURIComponent(lang) : ""}`);
+
+function busy(on, label = "Fetching") {
+  const go = $("go"); go.disabled = on; go.innerHTML = on ? `<span class="spin"></span>${label}` : GO_LABEL;
+}
+function syncUrl() {
+  const p = new URLSearchParams();
+  if (state.data) p.set("v", state.data.videoId);
+  if (state.pl) p.set("list", state.pl.playlistId);
+  history.replaceState(null, "", "?" + p);
 }
 
+// Any link: a playlist link opens the playlist (and the video too, if it names one).
+function openLink(input) {
+  const list = playlistId(input), id = videoId(input);
+  if (list) return loadPlaylist(list, id);
+  if (!id) { showError("That doesn't look like a YouTube link. Copy it again from the address bar or the Share button."); return; }
+  closePlaylist();
+  return load(id);
+}
+
+async function load(id, lang = "") {
+  clearError();
+  busy(true); loading();
+  try {
+    const d = state.pl?.cache.get(id)?.data && !lang ? state.pl.cache.get(id).data : await fetchTranscript(id, lang);
+    state.data = d; state.q = ""; $("find").value = "";
+    renderVideo(d); render();
+    syncUrl(); remember(d); markCurrent();
+  } catch (e) {
+    $("result").classList.remove("show"); showError(e.message);
+  } finally { busy(false); }
+}
+
+/* Playlists */
+function closePlaylist() {
+  if (state.pl) state.pl.stop = true;
+  state.pl = null; $("playlist").classList.remove("show");
+}
+async function loadPlaylist(list, id) {
+  clearError(); closePlaylist();
+  state.data = null; $("result").classList.remove("show");
+  busy(true, "Loading playlist");
+  try {
+    const p = await api(`/api/playlist?list=${encodeURIComponent(list)}`);
+    state.pl = { ...p, cache: new Map(), running: false, stop: false };
+    renderPlaylist(); syncUrl(); rememberList(p);
+    $("playlist").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) { showError(e.message); return; }
+  finally { busy(false); }
+  if (id) load(id);
+}
+function renderPlaylist() {
+  const p = state.pl; if (!p) return;
+  $("playlist").classList.add("show");
+  $("plTitle").textContent = p.title || "Untitled playlist";
+  const total = p.videos.reduce((n, v) => n + (v.lengthSeconds || 0), 0);
+  $("plFacts").innerHTML = [esc(p.author || ""), `${p.videos.length.toLocaleString()} videos`, total ? fmt(total) + " total" : ""]
+    .filter(Boolean).map((f) => `<span>${f}</span>`).join("");
+  $("plList").innerHTML = p.videos.map((v, i) => `<li><button type="button" data-id="${esc(v.id)}"><span class="n">${i + 1}</span><img src="https://i.ytimg.com/vi/${esc(v.id)}/default.jpg" alt="" loading="lazy"><span class="t">${esc(v.title || v.id)}</span><span class="a">${v.lengthSeconds ? fmt(v.lengthSeconds) : ""}</span><span class="dot" id="dot-${esc(v.id)}"></span></button></li>`).join("");
+  $("plNote").textContent = p.truncated ? "This playlist is very long; only the first part is shown." : "";
+  updatePlaylistUi();
+}
+function markCurrent() {
+  for (const b of $("plList").querySelectorAll("button")) b.classList.toggle("on", b.dataset.id === state.data?.videoId);
+}
+function updatePlaylistUi() {
+  const p = state.pl; if (!p) return;
+  const ok = [...p.cache.values()].filter((c) => c.data).length, done = p.cache.size, n = p.videos.length;
+  const all = $("plAll");
+  if (p.running) { all.textContent = `Stop (${done} / ${n})`; }
+  else if (done < n) { all.textContent = done ? `Continue (${done} / ${n})` : "Get all transcripts"; }
+  else { all.textContent = "All fetched"; }
+  all.disabled = !p.running && done >= n;
+  for (const b of ["plDl", "plCopy", "plCopyAi"]) $(b).hidden = !ok;
+  $("plProgress").classList.toggle("show", done > 0 && done < n || p.running);
+  $("plProgress").firstElementChild.style.width = (n ? done / n * 100 : 0) + "%";
+  for (const [id, c] of p.cache) { const d = $("dot-" + id); if (d) d.className = "dot " + (c.data ? "ok" : "bad"); }
+}
+async function fetchAll() {
+  const p = state.pl; if (!p) return;
+  if (p.running) { p.stop = true; return; }
+  p.running = true; p.stop = false; updatePlaylistUi();
+  const queue = p.videos.filter((v) => !p.cache.has(v.id));
+  const worker = async () => {
+    while (queue.length && !p.stop && state.pl === p) {
+      const v = queue.shift();
+      const dot = $("dot-" + v.id); if (dot) dot.className = "dot busy";
+      try { p.cache.set(v.id, { data: await fetchTranscript(v.id) }); }
+      catch (e) {
+        if (e.code === "blocked") { p.stop = true; queue.unshift(v); if (dot) dot.className = "dot"; showError(e.message); break; }
+        p.cache.set(v.id, { error: e.message });
+      }
+      updatePlaylistUi();
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+  p.running = false; updatePlaylistUi();
+  const bad = [...p.cache.values()].filter((c) => c.error).length;
+  if (!p.stop && bad) toast(`${bad} video${bad > 1 ? "s" : ""} had no transcript`);
+}
+// Playlist order, only the videos that have a transcript.
+function playlistText(withTimes) {
+  const p = state.pl;
+  return p.videos.map((v, i) => p.cache.get(v.id)?.data && { i, d: p.cache.get(v.id).data }).filter(Boolean)
+    .map(({ i, d }) => `## ${i + 1}. ${d.title}\nhttps://youtu.be/${d.videoId}\n\n${plainText(withTimes, d)}`).join("\n\n\n");
+}
+
+function rememberList(p) {
+  let list = JSON.parse(localStorage.getItem("recent") || "[]").filter((x) => x.list !== p.playlistId);
+  list.unshift({ list: p.playlistId, id: p.videos[0]?.id, title: p.title, n: p.videos.length }); list = list.slice(0, 5);
+  localStorage.setItem("recent", JSON.stringify(list)); renderRecent();
+}
 function remember(d) {
-  let list = JSON.parse(localStorage.getItem("recent") || "[]").filter((x) => x.id !== d.videoId);
+  let list = JSON.parse(localStorage.getItem("recent") || "[]").filter((x) => x.list || x.id !== d.videoId);
   list.unshift({ id: d.videoId, title: d.title, len: d.lengthSeconds }); list = list.slice(0, 5);
   localStorage.setItem("recent", JSON.stringify(list)); renderRecent();
 }
 function renderRecent() {
   const list = JSON.parse(localStorage.getItem("recent") || "[]");
-  $("recent").innerHTML = list.length ? `<p class="label">Recent</p><ul>${list.map((x) => `<li><button data-id="${esc(x.id)}" type="button"><img src="https://i.ytimg.com/vi/${esc(x.id)}/default.jpg" alt="" loading="lazy"><span class="t">${esc(x.title || x.id)}</span><span class="a">${x.len ? fmt(x.len) : ""}</span></button></li>`).join("")}</ul>` : "";
+  $("recent").innerHTML = list.length ? `<p class="label">Recent</p><ul>${list.map((x) => `<li><button data-id="${esc(x.id || "")}" data-list="${esc(x.list || "")}" type="button"><img src="https://i.ytimg.com/vi/${esc(x.id || "")}/default.jpg" alt="" loading="lazy"><span class="t">${esc(x.title || x.list || x.id)}</span><span class="a">${x.list ? `${x.n} videos` : x.len ? fmt(x.len) : ""}</span></button></li>`).join("")}</ul>` : "";
 }
 
 async function copy(text, msg) {
@@ -341,12 +490,12 @@ async function copy(text, msg) {
   toast(msg);
 }
 
-$("form").addEventListener("submit", (e) => { e.preventDefault(); load($("url").value); });
+$("form").addEventListener("submit", (e) => { e.preventDefault(); openLink($("url").value); });
 $("pasteBtn").addEventListener("click", async () => {
-  try { const t = await navigator.clipboard.readText(); $("url").value = t; if (videoId(t)) load(t); }
+  try { const t = await navigator.clipboard.readText(); $("url").value = t; if (videoId(t) || playlistId(t)) openLink(t); }
   catch { $("url").focus(); toast("Press Ctrl/⌘ + V to paste"); }
 });
-$("url").addEventListener("paste", (e) => { const t = e.clipboardData.getData("text"); if (videoId(t)) setTimeout(() => load(t), 50); });
+$("url").addEventListener("paste", (e) => { const t = e.clipboardData.getData("text"); if (videoId(t) || playlistId(t)) setTimeout(() => openLink(t), 50); });
 $("vPara").onclick = () => { state.mode = "para"; render(); };
 $("vTime").onclick = () => { state.mode = "time"; render(); };
 $("lang").onchange = (e) => load(state.data.videoId, e.target.value);
@@ -363,15 +512,37 @@ $("dl").onclick = () => {
   a.download = (d.title || d.videoId).replace(/[^\w\- ]+/g, "").trim().slice(0, 80) + ".txt"; a.click();
   URL.revokeObjectURL(a.href);
 };
-$("recent").onclick = (e) => { const c = e.target.closest("button[data-id]"); if (c) { $("url").value = `https://youtu.be/${c.dataset.id}`; load(c.dataset.id); } };
+$("recent").onclick = (e) => {
+  const c = e.target.closest("button[data-id]"); if (!c) return;
+  if (c.dataset.list) { $("url").value = `https://www.youtube.com/playlist?list=${c.dataset.list}`; loadPlaylist(c.dataset.list); }
+  else { $("url").value = `https://youtu.be/${c.dataset.id}`; closePlaylist(); load(c.dataset.id); }
+};
+$("plList").onclick = (e) => {
+  const c = e.target.closest("button[data-id]"); if (!c) return;
+  load(c.dataset.id).then(() => $("result").scrollIntoView({ behavior: "smooth", block: "start" }));
+};
+$("plAll").onclick = fetchAll;
+$("plCopy").onclick = () => copy(playlistText(state.mode === "time"), "Copied all transcripts");
+$("plCopyAi").onclick = () => {
+  const p = state.pl;
+  copy(`Here are the transcripts of the videos in the YouTube playlist "${p.title}"${p.author ? " by " + p.author : ""} (https://www.youtube.com/playlist?list=${p.playlistId}). Please read them and help me understand them.\n\n---\n${playlistText(state.mode === "time")}`, "Copied with prompt");
+};
+$("plDl").onclick = () => {
+  const p = state.pl;
+  const blob = new Blob([`${p.title}\n${p.author}\nhttps://www.youtube.com/playlist?list=${p.playlistId}\n\n\n${playlistText(state.mode === "time")}\n`], { type: "text/plain" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = (p.title || p.playlistId).replace(/[^\w\- ]+/g, "").trim().slice(0, 80) + ".txt"; a.click();
+  URL.revokeObjectURL(a.href);
+};
 document.addEventListener("keydown", (e) => {
   const tag = document.activeElement.tagName;
   if (e.key === "/" && tag !== "INPUT" && tag !== "SELECT") { e.preventDefault(); $("url").focus(); $("url").select(); }
 });
 
 renderRecent();
-const initial = new URLSearchParams(location.search).get("v");
-if (initial) { $("url").value = `https://youtu.be/${initial}`; load(initial); }
+const q0 = new URLSearchParams(location.search), initial = q0.get("v"), initialList = q0.get("list");
+if (initialList) { $("url").value = `https://www.youtube.com/playlist?list=${initialList}`; loadPlaylist(initialList, initial); }
+else if (initial) { $("url").value = `https://youtu.be/${initial}`; load(initial); }
 </script>
 </body>
 </html>

@@ -6,7 +6,7 @@
 
 import http from "node:http";
 import { timingSafeEqual } from "node:crypto";
-import { getTranscript, getVideoId, ApiError } from "../src/worker.js";
+import { getTranscript, getVideoId, getPlaylist, getPlaylistId, ApiError } from "../src/worker.js";
 
 const SECRET = process.env.RELAY_SECRET || "";
 const PORT = Number(process.env.RELAY_PORT || 8788);
@@ -24,27 +24,39 @@ const authorized = (given) => {
   return a.length === b.length && timingSafeEqual(a, b);
 };
 
+const ROUTES = {
+  "/transcript": {
+    id: (q) => getVideoId(q.get("v")),
+    run: (id, q) => getTranscript(id, q.get("lang") || ""),
+  },
+  "/playlist": {
+    id: (q) => getPlaylistId(q.get("list")),
+    run: (id) => getPlaylist(id),
+  },
+};
+
 http
   .createServer(async (req, res) => {
     const url = new URL(req.url, "http://relay");
     if (url.pathname === "/health") return send(res, 200, { ok: true });
-    if (url.pathname !== "/transcript" || req.method !== "GET") return send(res, 404, { error: "not_found" });
+    const route = ROUTES[url.pathname];
+    if (!route || req.method !== "GET") return send(res, 404, { error: "not_found" });
     if (!authorized(req.headers["x-relay-secret"])) return send(res, 401, { error: "unauthorized" });
 
-    const id = getVideoId(url.searchParams.get("v"));
+    const id = route.id(url.searchParams);
     if (!id) return send(res, 400, { error: "bad_link", message: "That does not look like a YouTube link." });
     const started = Date.now();
     try {
-      const data = await getTranscript(id, url.searchParams.get("lang") || "");
+      const data = await route.run(id, url.searchParams);
       send(res, 200, data);
-      console.log(`200 ${id} ${data.track} ${Date.now() - started}ms`);
+      console.log(`200 ${url.pathname} ${id} ${Date.now() - started}ms`);
     } catch (e) {
       if (e instanceof ApiError) {
         send(res, e.status, { error: e.code, message: e.message });
-        console.log(`${e.status} ${id} ${e.code}`);
+        console.log(`${e.status} ${url.pathname} ${id} ${e.code}`);
       } else {
         send(res, 502, { error: "relay_error", message: "Could not reach YouTube." });
-        console.error(`502 ${id}`, e);
+        console.error(`502 ${url.pathname} ${id}`, e);
       }
     }
   })
