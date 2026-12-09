@@ -42,6 +42,33 @@ npm run deploy
 
 Change the `routes` entry in `wrangler.jsonc` to your own domain (the domain's DNS must be on Cloudflare), or remove it to use the free `*.workers.dev` URL.
 
+## Home relay (when YouTube blocks Cloudflare)
+
+YouTube often blocks requests from cloud servers. To get around that without
+any third-party service, run [relay/server.js](relay/server.js) on a computer
+at home and expose it with a [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/).
+The Worker then asks the relay, which fetches from your home connection.
+If the relay is offline, the Worker falls back to fetching directly.
+
+```bash
+# on the home machine
+echo "RELAY_SECRET=$(openssl rand -hex 32)" > ~/.config/yt-transcript-relay.env
+set -a; . ~/.config/yt-transcript-relay.env; set +a
+node relay/server.js                         # listens on 127.0.0.1:8788
+
+cloudflared tunnel login
+cloudflared tunnel create yt-transcript-relay
+cloudflared tunnel route dns yt-transcript-relay relay.example.com
+cloudflared tunnel run --url http://127.0.0.1:8788 yt-transcript-relay
+
+# tell the Worker about it
+npx wrangler secret put RELAY_URL            # https://relay.example.com
+npx wrangler secret put RELAY_SECRET         # same value as above
+```
+
+Run both `node relay/server.js` and `cloudflared` as services (e.g. systemd
+user units) so they survive reboots.
+
 ## Command line version
 
 No server needed, runs on your own internet:
@@ -58,7 +85,7 @@ It saves each transcript to `transcripts/<id>.txt` and copies it to your clipboa
 
 - Only videos with captions (auto-generated captions count).
 - Age-restricted and private videos don't work.
-- YouTube sometimes blocks requests from cloud servers. If the site says it's blocked, try again later or use the command line version.
+- YouTube often blocks requests from cloud servers. Use the home relay above, or the command line version.
 - Uses YouTube's unofficial endpoints, so it may break if YouTube changes them.
 
 ## License
