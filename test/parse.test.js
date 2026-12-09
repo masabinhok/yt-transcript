@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { getVideoId, parseXml } from "../src/worker.js";
+import { getVideoId, parseXml, pickTrack } from "../src/worker.js";
 
 test("getVideoId handles common link shapes", () => {
   for (const l of [
@@ -19,4 +19,18 @@ test("parseXml decodes entities and drops empty lines", () => {
     { s: 0.5, t: "It's a Delta table" },
     { s: 4.2, t: "Spark & SQL" },
   ]);
+});
+
+test("pickTrack tells manual and auto tracks of the same language apart", () => {
+  const tracks = [
+    { id: "a.en", code: "en", auto: true },
+    { id: "en", code: "en", auto: false },
+    { id: "de-DE", code: "de-DE", auto: false },
+  ];
+  assert.equal(pickTrack(tracks, "a.en").id, "a.en");
+  assert.equal(pickTrack(tracks, "en").id, "en");
+  assert.equal(pickTrack(tracks, "de-DE").id, "de-DE");
+  assert.equal(pickTrack(tracks, "").id, "en");
+  assert.equal(pickTrack([{ id: "a.en", code: "en", auto: true }], "").id, "a.en");
+  assert.equal(pickTrack([{ id: "fr", code: "fr", auto: false }], "xx").id, "fr");
 });

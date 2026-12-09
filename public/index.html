@@ -296,7 +296,7 @@ function renderVideo(d) {
       <div class="by">${esc(d.author || "")}</div>
       <div class="facts">${facts}</div>
     </div>`;
-  $("lang").innerHTML = d.tracks.map((t) => `<option value="${esc(t.code)}" ${t.code === d.language ? "selected" : ""}>${esc(t.name)}${t.auto ? " (auto)" : ""}</option>`).join("");
+  $("lang").innerHTML = d.tracks.map((t) => `<option value="${esc(t.id)}" ${t.id === d.track ? "selected" : ""}>${esc(t.name)}${t.auto ? " (auto)" : ""}</option>`).join("");
   $("lang").style.display = d.tracks.length > 1 ? "" : "none";
 }
 function loading() {

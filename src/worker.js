@@ -44,7 +44,7 @@ async function handleTranscript(request, url, ctx) {
   const lang = url.searchParams.get("lang") || "";
 
   const cache = caches.default;
-  const cacheKey = new Request(`https://cache.local/t/${id}/${lang}`);
+  const cacheKey = new Request(`https://cache.local/t2/${id}/${lang}`);
   const hit = await cache.match(cacheKey);
   if (hit) return hit;
 
@@ -92,18 +92,14 @@ async function getTranscript(id, lang) {
   if (!rawTracks.length) throw new ApiError("no_captions", "This video has no captions, so there is no transcript.", 404);
 
   const tracks = rawTracks.map((t) => ({
+    id: (t.kind === "asr" ? "a." : "") + t.languageCode,
     code: t.languageCode,
     name: t.name?.runs?.[0]?.text || t.name?.simpleText || t.languageCode,
     auto: t.kind === "asr",
     baseUrl: t.baseUrl.replace("&fmt=srv3", ""),
   }));
 
-  // Pick: requested lang > manual English > auto English > first.
-  const pick =
-    tracks.find((t) => t.code === lang) ||
-    tracks.find((t) => t.code.startsWith("en") && !t.auto) ||
-    tracks.find((t) => t.code.startsWith("en")) ||
-    tracks[0];
+  const pick = pickTrack(tracks, lang);
 
   const xmlRes = await fetch(pick.baseUrl, { headers: { "user-agent": UA, cookie } });
   const xml = await xmlRes.text();
@@ -115,12 +111,26 @@ async function getTranscript(id, lang) {
     title: vd.title || "",
     author: vd.author || "",
     lengthSeconds: Number(vd.lengthSeconds || 0),
+    track: pick.id,
     language: pick.code,
     languageName: pick.name,
     auto: pick.auto,
     tracks: tracks.map(({ baseUrl, ...t }) => t),
     segments,
   };
+}
+
+// Pick: exact track id ("en" manual, "a.en" auto) > language code (manual first)
+// > manual English > auto English > first.
+export function pickTrack(tracks, lang) {
+  const byCode = (t) => t.code === lang;
+  return (
+    (lang && tracks.find((t) => t.id === lang)) ||
+    (lang && (tracks.find((t) => byCode(t) && !t.auto) || tracks.find(byCode))) ||
+    tracks.find((t) => t.code.startsWith("en") && !t.auto) ||
+    tracks.find((t) => t.code.startsWith("en")) ||
+    tracks[0]
+  );
 }
 
 export function decode(s) {
